@@ -4,9 +4,10 @@ export const BRAND = {
   // shown to OpenRouter as the app that asked for a key, and used as the SIWE statement
   appTitle: 'Aurum Hub',
   // optional: your own ERC-20 on Robinhood Chain, shown on /hub/wallet and /hub/chain when set
-  // the local AI gateway: its npm package and its page on npm
+  // the local AI gateway: its npm package, its source on GitHub and its page on npm
   gatewayPackage: 'aurum-gateway',
-  gatewayRepo: 'https://www.npmjs.com/package/aurum-gateway',
+  gatewayRepo: 'https://github.com/aurumnet-xyz/aurum-gateway',
+  gatewayNpm: 'https://www.npmjs.com/package/aurum-gateway',
   // the public source code
   githubRepo: "https://github.com/aurumnet-xyz/aurum",
   tokenAddress: (process.env.NEXT_PUBLIC_TOKEN_ADDRESS || '') as string,

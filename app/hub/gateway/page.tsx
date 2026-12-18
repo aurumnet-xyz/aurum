@@ -11,6 +11,7 @@ export default function GatewayPage() {
       <p className="hub-lede">One endpoint on your computer, OpenAI- and Anthropic-compatible, for every model on OpenRouter. Each tool gets its own local key with a daily budget, and every request is logged on your machine.</p>
       <div className="hub-note">
         This page uses the open-source <a className="hub-link" href={REPO} target="_blank" rel="noopener noreferrer">Aurum Gateway</a> (MIT license, one file, no dependencies, Node.js 18+). It runs on your computer, not on this website.
+        {' '}Source code on <a className="hub-link" href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a>, package on <a className="hub-link" href={BRAND.gatewayNpm} target="_blank" rel="noopener noreferrer">npm</a>.
       </div>
 
       <div className="hub-cols">
