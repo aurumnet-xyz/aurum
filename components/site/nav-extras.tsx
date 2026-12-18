@@ -102,3 +102,26 @@ export function NavGitHub({ className = '', size = 'sm' }: { className?: string;
     </a>
   );
 }
+
+function NpmIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
+      <path d="M1.76 1.85v20.3h10.15V7.03h5.07v15.12h5.07V1.85H1.76Z" />
+    </svg>
+  );
+}
+
+export function NavNpm({ className = '', size = 'sm' }: { className?: string; size?: 'sm' | 'lg' }) {
+  return (
+    <a
+      href={BRAND.gatewayNpm}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Aurum Gateway on npm"
+      title="Aurum Gateway on npm"
+      className={`rounded-2 grid ${size === 'lg' ? 'size-40' : 'size-30'} place-items-center text-white/70 transition-colors hover:bg-white/8 hover:text-white ${className}`}
+    >
+      <NpmIcon className={size === 'lg' ? 'size-16' : 'size-14'} />
+    </a>
+  );
+}
