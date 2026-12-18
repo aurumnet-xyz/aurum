@@ -4,7 +4,7 @@
 //   node scripts/build-logo.mjs
 import { writeFileSync, mkdirSync } from 'node:fs';
 
-const GOLD = '#C9A227', LINK = '#B8912F', INK = '#2A2418', IVORY = '#FBF8F1';
+const GOLD = '#C9A227', LINK = '#B8912F', INK = '#2A2418';
 
 function globe({ n, size, linkDist, tilt = 0.42, turn = 0.55, ring = true, nodeScale = 1, stroke = 1 }) {
   const c = size / 2, R = size * 0.34;

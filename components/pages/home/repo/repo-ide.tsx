@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import trees from './trees.json';
 import { Svg4517f327 as IconFiles, Svg7d9f6916 as IconTerminal, Svg930dad69 as IconSearch, Svg134bdc63 as IconClose, Svg62ba2c1b as IconCommits } from '@/components/generated/icons';
 import { highlight } from './highlight';
@@ -112,6 +113,7 @@ function TreeItem({ node, path, depth, openSet, toggle, current, select }: { nod
 type TermLine = { kind: 'cmd' | 'out' | 'link'; text: string };
 
 export default function RepoIde() {
+  const router = useRouter();
   const edition: Edition = 'main';
   const root = TREES[edition];
   const rootPath = root.name;
@@ -130,6 +132,7 @@ export default function RepoIde() {
   const [termH, setTermH] = useState(200);
   const [scrollY, setScrollY] = useState(0);
   const [viewH, setViewH] = useState(1);
+  const [totalH, setTotalH] = useState(1);
   const [scale, setScale] = useState(0.879121);
 
   const shellRef = useRef<HTMLDivElement>(null);
@@ -155,7 +158,7 @@ export default function RepoIde() {
     const ta = taRef.current; if (!ta) return;
     if (preRef.current) { preRef.current.scrollTop = ta.scrollTop; preRef.current.scrollLeft = ta.scrollLeft; }
     if (gutterRef.current) gutterRef.current.style.transform = `translateY(${-ta.scrollTop}px)`;
-    setScrollY(ta.scrollTop); setViewH(ta.clientHeight);
+    setScrollY(ta.scrollTop); setViewH(ta.clientHeight); setTotalH(ta.scrollHeight || 1);
   };
   useEffect(() => { if (taRef.current) { taRef.current.scrollTop = 0; syncScroll(); } }, [current]);
 
@@ -211,7 +214,7 @@ export default function RepoIde() {
         else f.node.content.split('\n').slice(0, 40).forEach(say);
         break;
       }
-      case 'open-hub': window.location.href = '/hub'; say('opening the hub…'); break;
+      case 'open-hub': router.push('/hub'); say('opening the hub…'); break;
       case 'clear': setTermLines([]); return;
       default: say(`command not found: ${c}. try: git, ls, tree, agents, cat README.md`);
     }
@@ -234,7 +237,6 @@ export default function RepoIde() {
   /* ---------- minimap ---------- */
   const lineH = 3.09043;
   const mmH = Math.max(1, lines.length * lineH);
-  const totalH = (taRef.current?.scrollHeight ?? 1) || 1;
   const thumbH = Math.max(12, (viewH / totalH) * mmH);
   const thumbY = (scrollY / totalH) * mmH;
   const minimapClick = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -351,7 +353,7 @@ export default function RepoIde() {
                           wrap="off"
                          
                           value={content}
-                          onChange={(e) => setEdits((m) => ({ ...m, [current]: e.target.value }))}
+                          onChange={(e) => { setEdits((m) => ({ ...m, [current]: e.target.value })); requestAnimationFrame(syncScroll); }}
                           onScroll={syncScroll}
                           className="text-caption-10 relative z-2 min-h-0 min-w-0 flex-1 resize-none scrollbar-thin overflow-x-hidden bg-transparent pr-16 pl-48 font-mono leading-relaxed wrap-break-word whitespace-pre-wrap text-transparent caret-white/80 outline-none lg:overflow-x-auto lg:pl-12 lg:wrap-normal lg:whitespace-pre"
                           style={{ paddingTop: 16, paddingBottom: 16 }}

@@ -10,11 +10,18 @@ const handleOf = (url: string) => url.replace(/^https:\/\/x\.com\//, '');
 export function AdminPanel() {
   const [st, setSt] = useState<State>({ kind: 'loading' });
 
-  const load = async () => {
+  const fetchState = async (): Promise<State> => {
     const r = await fetch('/api/admin/settings', { cache: 'no-store' });
-    setSt(r.ok ? { kind: 'ready', s: await r.json() } : { kind: 'login' });
+    return r.ok ? { kind: 'ready', s: await r.json() } : { kind: 'login' };
   };
-  useEffect(() => { load().catch(() => setSt({ kind: 'login' })); }, []);
+  const load = async () => setSt(await fetchState());
+  useEffect(() => {
+    let live = true;
+    fetchState()
+      .catch((): State => ({ kind: 'login' }))
+      .then((next) => { if (live) setSt(next); });
+    return () => { live = false; };
+  }, []);
 
   return (
     <>

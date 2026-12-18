@@ -61,7 +61,7 @@ export async function connect() {
     callback_url: location.origin + location.pathname, code_challenge: challenge, code_challenge_method: 'S256',
     state: st, key_label: `${BRAND.appTitle} website`, limit: '5', expiration: '1-day',
   });
-  location.assign(`${OR}/auth?${q}`);
+  location.assign(new URL(`/auth?${q}`, OR).href); // OpenRouter's sign-in page, outside this site
 }
 
 /** Finishes the OpenRouter sign-in when the page comes back with ?code=… . Returns a message for the user, or null. */

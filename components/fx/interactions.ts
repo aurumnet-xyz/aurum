@@ -4,9 +4,11 @@
  * newsletter forms, overlay triggers, scroll reveals.
  * ============================================================ */
 type Cleanup = () => void;
-const on = <K extends keyof HTMLElementEventMap>(el: EventTarget, ev: K | string, fn: (e: any) => void, opts?: AddEventListenerOptions): Cleanup => {
-  el.addEventListener(ev, fn, opts);
-  return () => el.removeEventListener(ev, fn, opts);
+// the handler names the event type it expects (PointerEvent, SubmitEvent, …)
+const on = <E extends Event = Event>(el: EventTarget, ev: string, fn: (e: E) => void, opts?: AddEventListenerOptions): Cleanup => {
+  const h = fn as EventListener;
+  el.addEventListener(ev, h, opts);
+  return () => el.removeEventListener(ev, h, opts);
 };
 const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 

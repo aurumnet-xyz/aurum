@@ -87,10 +87,13 @@ export function QuantumScanner() {
     } finally { if (run.current === id) setBusy(false); }
   };
 
+  // a shared link (?a=0x…) scans on arrival; the work starts after the effect, not inside it
   useEffect(() => {
     const a = new URLSearchParams(window.location.search).get('a');
-    if (a) { setInput(a); void scan(a); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!a) return;
+    let live = true;
+    queueMicrotask(() => { if (live) { setInput(a); void scan(a); } });
+    return () => { live = false; };
   }, []);
 
   const useWallet = async () => {

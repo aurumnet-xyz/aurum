@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import ReadmePanel from './readme-panel';
@@ -61,13 +61,15 @@ function Readme({ onClose }: { onClose: () => void }) {
   );
 }
 
+const noopSubscribe = () => () => {};
+
 export function Overlays() {
   const [overlay, setOverlay] = useState<null | 'readme'>(null);
-  const [mounted, setMounted] = useState(false);
+  // false while rendering on the server, true in the browser: the portal needs document.body
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const close = useCallback(() => setOverlay(null), []);
 
   useEffect(() => {
-    setMounted(true);
     const fn = (e: Event) => { const d = (e as CustomEvent).detail; if (d === 'readme') setOverlay(d); };
     window.addEventListener('site:overlay', fn);
     return () => window.removeEventListener('site:overlay', fn);

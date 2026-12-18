@@ -1,5 +1,5 @@
 'use client';
-
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
@@ -59,12 +59,10 @@ function Marquee({ className = '', big = false }: { className?: string; big?: bo
 
 function useActiveSection(pathname: string) {
   const pageId = (p: string) => (p.startsWith('/blog') ? 'blog' : p.startsWith('/hub') ? 'hub' : null);
-  const [active, setActive] = useState<string | null>(pageId(pathname));
+  // on the home page the active item follows the scroll; elsewhere it comes from the path
+  const [scrolled, setScrolled] = useState<string | null>(null);
   useEffect(() => {
-    if (pathname !== '/') {
-      setActive(pageId(pathname));
-      return;
-    }
+    if (pathname !== '/') return;
     const ids = NAV.filter((n) => n.id !== 'blog' && n.id !== 'hub').map((n) => n.id);
     const onScroll = () => {
       let cur: string | null = null;
@@ -72,20 +70,23 @@ function useActiveSection(pathname: string) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) cur = id;
       }
-      setActive(cur);
+      setScrolled(cur);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [pathname]);
-  return active;
+  return pathname === '/' ? scrolled : pageId(pathname);
 }
 
 export default function Header() {
   const pathname = usePathname();
   const active = useActiveSection(pathname);
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [pathname]);
+  // the mobile menu remembers the page it was opened on, so it closes by itself after navigating
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const setOpen = (next: boolean | ((o: boolean) => boolean)) =>
+    setOpenOn((cur) => ((typeof next === 'function' ? next(cur === pathname) : next) ? pathname : null));
 
   return (
     <header data-site-chrome="true" className="pointer-events-none fixed inset-x-0 top-0 z-4 flex justify-start p-8 lg:justify-center lg:p-16">
@@ -98,9 +99,9 @@ export default function Header() {
           <div className="rounded-4 hidden flex-col gap-4 overflow-hidden bg-black p-6 ring-1 ring-white/10 lg:flex">
             <ul className="text-caption-20 relative flex items-center font-mono uppercase">
               <li className="mr-4">
-                <a aria-label="Home" className="flex aspect-square h-full items-center text-white" href="/">
+                <Link aria-label="Home" className="flex aspect-square h-full items-center text-white" href="/">
                   <Logo tone="light" className="shrink-0 size-40" />
-                </a>
+                </Link>
               </li>
               {NAV.map((n) => {
                 const isActive = active === n.id;
@@ -139,9 +140,9 @@ export default function Header() {
           <div className="text-caption-10 relative font-mono uppercase lg:hidden">
             <div className="rounded-4 flex w-fit min-w-160 flex-col overflow-hidden bg-black p-4 ring-1 ring-white/10">
               <div className="flex items-center">
-                <a aria-label="Home" className="flex items-center text-white" href="/">
+                <Link aria-label="Home" className="flex items-center text-white" href="/">
                   <Logo tone="light" className="shrink-0 size-24" />
-                </a>
+                </Link>
                 <button
                   type="button"
                   aria-expanded={open}

@@ -3,7 +3,7 @@
 // 1. Takes real screenshots of the live site (header hidden, so no "CA" chip).
 // 2. Renders each scene of scenes.html as PNG, GIF or MP4.
 // 3. Refuses any capture whose visible text holds a 0x… address or a "CA" label.
-import { mkdirSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
