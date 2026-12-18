@@ -1,0 +1,381 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Aurum X post media. One page, many scenes: scenes.html?s=<name>.
+     render.mjs opens each scene, calls window.render(t) per frame and captures PNG / GIF / MP4.
+     No contract address (CA) appears in any scene. -->
+<style>
+@font-face { font-family: Geist; src: url("../../../public/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: GeistMono; src: url("../../../public/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+* { margin: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 900px; overflow: hidden; }
+body { font-family: Geist; color: #2A2418; background: #FBF8F1; position: relative; }
+body.dark { background: radial-gradient(circle at 70% 45%, #3A3120 0%, #241E13 50%, #15110B 100%); color: #FBF8F1; }
+canvas { position: absolute; inset: 0; }
+.grain { position: absolute; inset: 0; opacity: .05; background-image: radial-gradient(#2A2418 1px, transparent 1px); background-size: 6px 6px; pointer-events: none; }
+.dark .grain { background-image: radial-gradient(#FBF8F1 1px, transparent 1px); opacity: .04; }
+.layer { position: absolute; inset: 0; }
+.eyebrow { font-family: GeistMono; font-size: 20px; letter-spacing: .16em; text-transform: uppercase; color: #8A6A16; display: flex; align-items: center; gap: 12px; }
+.dark .eyebrow { color: #D4AF37; }
+.eyebrow i { width: 10px; height: 10px; border-radius: 50%; background: #C9A227; box-shadow: 0 0 0 5px rgba(201,162,39,.2); }
+h1 { font-weight: 500; letter-spacing: -.04em; line-height: 1.0; }
+.gold { color: #B8912F; }
+.dark .gold { color: #D4AF37; }
+.mono { font-family: GeistMono; }
+.foot { position: absolute; left: 96px; right: 96px; bottom: 56px; display: flex; justify-content: space-between; align-items: center; font-family: GeistMono; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.mark { display: flex; align-items: center; gap: 12px; font-family: Geist; font-size: 26px; letter-spacing: -.02em; text-transform: none; font-weight: 500; opacity: 1; }
+.card { background: #fff; border: 1px solid rgba(42,36,24,.12); border-radius: 18px; box-shadow: 0 30px 80px -30px rgba(42,36,24,.35); }
+.dark .card { background: rgba(255,255,255,.04); border-color: rgba(212,175,55,.25); box-shadow: none; }
+.chip { display: inline-flex; align-items: center; gap: 8px; font-family: GeistMono; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid rgba(42,36,24,.18); border-radius: 8px; padding: 10px 14px; background: rgba(255,255,255,.6); }
+.shot { position: absolute; border-radius: 16px; overflow: hidden; border: 1px solid rgba(42,36,24,.14); box-shadow: 0 40px 90px -30px rgba(42,36,24,.45); background: #FBF8F1; }
+.shot .bar { height: 40px; background: #F4EEDF; border-bottom: 1px solid rgba(42,36,24,.1); display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+.shot .bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(42,36,24,.18); }
+.shot .bar span { margin-left: 14px; font-family: GeistMono; font-size: 14px; color: rgba(42,36,24,.55); }
+.shot img { display: block; width: 100%; }
+.fade { transition: none; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1600" height="900"></canvas>
+<div class="grain"></div>
+<div id="ui" class="layer"></div>
+<script>
+const W = 1600, H = 900, cv = document.getElementById('c'), ctx = cv.getContext('2d'), ui = document.getElementById('ui');
+const q = new URLSearchParams(location.search), S = q.get('s') || 'teaser', SHOT = q.get('shot') || '';
+const MARK = `<svg width="34" height="34" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="#C9A227" stroke-width="2.4"/><ellipse cx="32" cy="32" rx="29" ry="8" transform="rotate(-14 32 32)" fill="none" stroke="#C9A227" stroke-width="2"/><circle cx="25" cy="25" r="4" fill="#D4AF37"/><circle cx="40" cy="36" r="3" fill="#D4AF37"/><circle cx="30" cy="43" r="2.4" fill="#D4AF37"/></svg>`;
+const brand = (dark) => `<div class="mark">${MARK}<span>Aurum</span></div>`;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+
+// ---------- the globe (same geometry as the hero: Fibonacci sphere, near-neighbour links, halo ring) ----------
+function makeGlobe(n, linkDist) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+    pts.push({ x: Math.cos(a) * r, y, z: Math.sin(a) * r, big: i % 11 === 0 });
+  }
+  const links = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = pts[i], b = pts[j];
+    if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < linkDist) links.push([i, j]);
+  }
+  return { pts, links };
+}
+const G = makeGlobe(150, 0.36);
+function drawGlobe({ cx, cy, R, turn, tilt = 0.42, alpha = 1, dark = false, pulses = 0, t = 0, lit = 1, ring = true }) {
+  const P = G.pts.map((p) => {
+    let x = p.x * Math.cos(turn) + p.z * Math.sin(turn), z = -p.x * Math.sin(turn) + p.z * Math.cos(turn), y = p.y;
+    [y, z] = [y * Math.cos(tilt) - z * Math.sin(tilt), y * Math.sin(tilt) + z * Math.cos(tilt)];
+    return { sx: cx + x * R, sy: cy - y * R, z, big: p.big };
+  });
+  ctx.save(); ctx.globalAlpha = alpha;
+  // glow
+  const g = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.5);
+  g.addColorStop(0, dark ? 'rgba(212,175,55,.16)' : 'rgba(244,226,166,.55)'); g.addColorStop(1, 'rgba(244,226,166,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.5, 0, Math.PI * 2); ctx.fill();
+  // links
+  const linkCol = dark ? '212,175,55' : '184,145,47';
+  G.links.forEach(([i, j], k) => {
+    if (k / G.links.length > lit) return;
+    const a = P[i], b = P[j], d = ((a.z + b.z) / 2 + 1) / 2;
+    ctx.strokeStyle = `rgba(${linkCol},${(0.12 + d * 0.5).toFixed(3)})`; ctx.lineWidth = 0.8 + d * 1.2;
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  });
+  // pulses running along links
+  for (let k = 0; k < pulses; k++) {
+    const L = G.links[(k * 97) % G.links.length], a = P[L[0]], b = P[L[1]];
+    const u = (t * 0.9 + k * 0.137) % 1, x = a.sx + (b.sx - a.sx) * u, y = a.sy + (b.sy - a.sy) * u;
+    const d = ((a.z + b.z) / 2 + 1) / 2;
+    ctx.fillStyle = `rgba(255,236,170,${(0.3 + d * 0.7).toFixed(3)})`; ctx.beginPath(); ctx.arc(x, y, 2.5 + d * 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // ring (back half, nodes, front half)
+  const ringPath = (from, to) => { ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.34, R * 0.3, -0.21, from, to); ctx.stroke(); };
+  ctx.strokeStyle = dark ? 'rgba(212,175,55,.5)' : 'rgba(201,162,39,.55)'; ctx.lineWidth = 2.2;
+  if (ring) ringPath(Math.PI, Math.PI * 2);
+  // nodes, back to front
+  [...P].sort((a, b) => a.z - b.z).forEach((p, idx) => {
+    if (idx / P.length > lit + 0.15) return;
+    const d = (p.z + 1) / 2, r = (p.big ? 2.3 : 1.25) * (0.5 + d * 0.7) * R / 62;
+    const gr = ctx.createRadialGradient(p.sx - r * 0.35, p.sy - r * 0.4, r * 0.1, p.sx, p.sy, r);
+    gr.addColorStop(0, '#FFF1B8'); gr.addColorStop(0.35, '#D4AF37'); gr.addColorStop(0.85, '#8A6A16'); gr.addColorStop(1, '#5E470C');
+    ctx.globalAlpha = alpha * (0.4 + d * 0.6); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = alpha;
+  if (ring) ringPath(0, Math.PI);
+  ctx.restore();
+}
+const clear = () => ctx.clearRect(0, 0, W, H);
+
+// ---------- scenes: setup() builds the HTML once, render(t) draws frame t (seconds) ----------
+const SCENES = {
+  // PRE 1 · photo · teaser
+  teaser: {
+    dark: true,
+    setup: () => `
+      <div style="position:absolute;left:110px;top:300px;width:700px">
+        <div class="eyebrow"><i></i>Coming soon</div>
+        <h1 style="font-size:104px;margin-top:28px">Something<br>is <span class="gold">forming.</span></h1>
+        <p class="mono" style="margin-top:34px;font-size:22px;letter-spacing:.04em;opacity:.65">A network of AI agents, made by people.</p>
+      </div>
+      <div class="foot">${brand(true)}<span>@aurumnetxyz</span></div>`,
+    render: (t) => { clear(); drawGlobe({ cx: 1160, cy: 430, R: 270, turn: 0.6, dark: true, pulses: 10, t: 0.3 }); },
+  },
+
+  // PRE 2 · GIF · every node is an agent
+  nodes: {
+    dark: true, dur: 4,
+    setup: () => `
+      <div style="position:absolute;left:110px;top:330px;width:620px">
+        <div class="eyebrow"><i></i>Aurum</div>
+        <h1 style="font-size:92px;margin-top:26px">Every node<br>is an <span class="gold">agent.</span></h1>
+      </div>
+      <div class="foot">${brand(true)}<span>Soon</span></div>`,
+    render: (t) => { clear(); drawGlobe({ cx: 1150, cy: 440, R: 290, turn: t / 4 * Math.PI * 2 / 6, dark: true, pulses: 26, t: t / 4 }); },
+  },
+
+  // PRE 3 · photo · how it works
+  how: {
+    setup: () => `
+      <div style="position:absolute;left:110px;top:96px">
+        <div class="eyebrow"><i></i>How Aurum works</div>
+        <h1 style="font-size:76px;margin-top:22px">Three steps. <span class="gold">One minute.</span></h1>
+      </div>
+      <div style="position:absolute;left:110px;right:110px;top:350px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+        ${[
+          ['01', 'Launch', 'Give your agent a name, a job, a face and a brain. Pick Claude or a free model.'],
+          ['02', 'Publish', 'Put it on the network. Anyone can run it, on their own AI account.'],
+          ['03', 'Earn', 'Get one point per new person, per agent, per day. Climb the board with your Grove.'],
+        ].map(([n, h, p]) => `<div class="card" style="padding:36px 34px 40px;min-height:330px">
+            <div class="mono" style="font-size:20px;color:#B8912F">${n}</div>
+            <div style="font-size:52px;letter-spacing:-.03em;margin-top:56px;font-weight:500">${h}</div>
+            <p style="font-size:23px;line-height:1.4;margin-top:16px;color:#6b5d3f">${p}</p></div>`).join('')}
+      </div>
+      <div class="foot" style="bottom:44px">${brand()}<span>Soon</span></div>`,
+    render: () => clear(),
+  },
+
+  // PRE 4 + POST 5 · photo · quantum scanner (real screenshot)
+  quantum: {
+    setup: () => `
+      <div style="position:absolute;left:96px;top:120px;width:560px">
+        <div class="eyebrow"><i></i>Quantum wallet scanner</div>
+        <h1 style="font-size:76px;margin-top:24px">Is your wallet's key <span class="gold">already public?</span></h1>
+        <p style="font-size:24px;line-height:1.45;margin-top:28px;color:#6b5d3f">Every wallet that ever sent a transaction has its public key onchain. Scan any address on 5 chains, right in your browser.</p>
+      </div>
+      <div class="shot" style="left:720px;top:96px;width:800px"><div class="bar"><i></i><i></i><i></i><span>aurumnet.xyz/hub/quantum</span></div><img src="${SHOT}"></div>
+      <div class="foot">${brand()}<span>Nothing to sign. Nothing stored.</span></div>`,
+    render: () => clear(),
+  },
+
+  // PRE 5 · video · soon
+  soon: {
+    dark: true, dur: 8,
+    setup: () => `
+      <div id="t1" style="position:absolute;left:0;right:0;top:620px;text-align:center">
+        <h1 style="font-size:86px">Agents made by people,<br><span class="gold">run by everyone.</span></h1>
+      </div>
+      <div id="t2" class="mono" style="position:absolute;left:0;right:0;top:830px;text-align:center;font-size:22px;letter-spacing:.3em;text-transform:uppercase;color:#D4AF37">Aurum · Launching soon</div>`,
+    render: (t) => {
+      clear();
+      const k = ease(t / 2.2);
+      drawGlobe({ cx: 800, cy: 400, R: 170 + 60 * k, turn: t * 0.35, dark: true, pulses: 22, t: t / 3, lit: ease(t / 2.5), alpha: k });
+      document.getElementById('t1').style.opacity = ease((t - 2.4) / 1.2);
+      document.getElementById('t1').style.transform = `translateY(${(1 - easeOut((t - 2.4) / 1.2)) * 30}px)`;
+      document.getElementById('t2').style.opacity = ease((t - 4.2) / 1);
+      // the headline sits under the globe, so lift the globe as the text arrives
+      cv.style.transform = `translateY(${-90 * ease((t - 2.2) / 1.4)}px)`;
+    },
+  },
+
+  // POST 1 · video · we are live
+  live: {
+    dark: true, dur: 9,
+    setup: () => `
+      <div id="a" style="position:absolute;left:110px;top:300px;width:720px">
+        <div class="eyebrow"><i></i>Now live</div>
+        <h1 style="font-size:110px;margin-top:26px">Aurum<br>is <span class="gold">live.</span></h1>
+        <p class="mono" id="u" style="margin-top:36px;font-size:26px;letter-spacing:.06em;color:#FBF8F1">→ aurumnet.xyz</p>
+      </div>`,
+    render: (t) => {
+      clear();
+      drawGlobe({ cx: 1150, cy: 450, R: 300, turn: t * 0.3, dark: true, pulses: 30, t: t / 3, lit: ease(t / 2), alpha: ease(t / 1) });
+      const a = document.getElementById('a');
+      a.style.opacity = ease((t - 1.2) / 1); a.style.transform = `translateY(${(1 - easeOut((t - 1.2) / 1)) * 26}px)`;
+      document.getElementById('u').style.opacity = ease((t - 2.8) / 0.8);
+    },
+  },
+
+  // POST 2 · photo · launch an agent (real screenshot)
+  agents: {
+    setup: () => `
+      <div class="shot" style="left:96px;top:96px;width:820px"><div class="bar"><i></i><i></i><i></i><span>aurumnet.xyz/hub/agents</span></div><img src="${SHOT}"></div>
+      <div style="position:absolute;left:990px;top:180px;width:520px">
+        <div class="eyebrow"><i></i>Launch an agent</div>
+        <h1 style="font-size:78px;margin-top:24px">Your agent,<br><span class="gold">live in a minute.</span></h1>
+        <p style="font-size:24px;line-height:1.45;margin-top:28px;color:#6b5d3f">A name, a job, a face, a brain and a daily limit. Start from a template or from scratch.</p>
+      </div>
+      <div class="foot" style="left:990px">${brand()}<span>aurumnet.xyz</span></div>`,
+    render: () => clear(),
+  },
+
+  // POST 3 · GIF · +1 point
+  points: {
+    dur: 3.2,
+    setup: () => `
+      <div style="position:absolute;left:110px;top:270px;width:640px">
+        <div class="eyebrow"><i></i>Points</div>
+        <h1 style="font-size:84px;margin-top:24px">Someone new runs your agent.<br><span class="gold">You earn a point.</span></h1>
+      </div>
+      <div class="card" style="position:absolute;left:930px;top:250px;width:560px;height:400px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+        <div class="mono" style="font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:#8A6A16">Your points</div>
+        <div id="n" style="font-size:190px;font-weight:500;letter-spacing:-.05em;line-height:1;margin-top:14px">0</div>
+        <div id="plus" class="mono" style="position:absolute;right:70px;top:86px;font-size:44px;color:#B8912F">+1</div>
+        <div class="mono" style="font-size:17px;margin-top:18px;opacity:.55;text-transform:uppercase;letter-spacing:.08em">1 per person · per agent · per day</div>
+      </div>
+      <div class="foot">${brand()}<span>Illustration</span></div>`,
+    render: (t) => {
+      clear();
+      const step = Math.floor(t / 0.8), local = (t % 0.8) / 0.8;
+      document.getElementById('n').textContent = String(Math.min(step, 3) + (step >= 4 ? 0 : 0));
+      const p = document.getElementById('plus');
+      p.style.opacity = step < 4 ? 1 - ease(local) : 0; p.style.transform = `translateY(${-50 * easeOut(local)}px)`;
+    },
+  },
+
+  // POST 4 · photo · no AI server in between
+  keys: {
+    setup: () => `
+      <div style="position:absolute;left:110px;top:96px;width:1380px">
+        <div class="eyebrow"><i></i>Your keys, your AI account</div>
+        <h1 style="font-size:78px;margin-top:22px">No AI server <span class="gold">in between.</span></h1>
+      </div>
+      <div style="position:absolute;left:110px;right:110px;top:380px;display:flex;align-items:center;gap:26px">
+        ${[['You', 'Your browser'], ['OpenRouter', 'Your account · capped at $5/day'], ['Claude or a free model', 'Answers come straight back']]
+          .map(([h, p], i) => `${i ? '<div class="mono" style="font-size:40px;color:#B8912F">→</div>' : ''}<div class="card" style="flex:1;padding:34px 30px"><div style="font-size:40px;font-weight:500;letter-spacing:-.03em">${h}</div><div class="mono" style="font-size:17px;margin-top:12px;color:#6b5d3f;text-transform:uppercase;letter-spacing:.05em">${p}</div></div>`).join('')}
+      </div>
+      <p style="position:absolute;left:110px;top:600px;width:1100px;font-size:26px;line-height:1.45;color:#6b5d3f">Aurum never sees your key or your chats. Running someone's agent costs its creator nothing.</p>
+      <div class="foot">${brand()}<span>aurumnet.xyz</span></div>`,
+    render: () => clear(),
+  },
+
+  // POST 5 · photo · the three verdicts
+  verdicts: {
+    setup: () => `
+      <div style="position:absolute;left:110px;top:96px;width:1380px">
+        <div class="eyebrow"><i></i>Quantum wallet scanner</div>
+        <h1 style="font-size:74px;margin-top:22px">Three answers. <span class="gold">Five chains.</span></h1>
+      </div>
+      <div style="position:absolute;left:110px;right:110px;top:330px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+        ${[
+          ["#2E9E5B", "Hidden", "This wallet never sent a transaction, so its public key is not onchain yet."],
+          ["#B83A2B", "Exposed", "It has signed before. Its public key can be rebuilt from any past transaction."],
+          ["#C27A12", "Smart account", "A contract or a 7702 delegation. Its safety depends on the code behind it."],
+        ].map(([c, h, p]) => `<div class="card" style="padding:34px 32px 38px;min-height:350px">
+            <div style="display:flex;align-items:center;gap:12px"><i style="width:16px;height:16px;border-radius:50%;background:${c};box-shadow:0 0 0 6px ${c}22"></i><span class="mono" style="font-size:18px;letter-spacing:.1em;text-transform:uppercase;color:${c}">Verdict</span></div>
+            <div style="font-size:50px;letter-spacing:-.03em;margin-top:44px;font-weight:500">${h}</div>
+            <p style="font-size:23px;line-height:1.42;margin-top:14px;color:#6b5d3f">${p}</p></div>`).join("")}
+      </div>
+      <div class="foot" style="bottom:44px">${brand()}<span>Ethereum · Base · Arbitrum · Optimism · Robinhood</span></div>`,
+    render: () => clear(),
+  },
+
+  // POST 6 · photo · live model prices (real screenshot)
+  prices: {
+    setup: () => `
+      <div style="position:absolute;left:96px;top:120px;width:540px">
+        <div class="eyebrow"><i></i>Live model prices</div>
+        <h1 style="font-size:76px;margin-top:24px">Every AI model, <span class="gold">priced live.</span></h1>
+        <p style="font-size:24px;line-height:1.45;margin-top:28px;color:#6b5d3f">Hundreds of models from dozens of labs, with the free ones marked. Updated every 10 minutes.</p>
+      </div>
+      <div class="shot" style="left:700px;top:96px;width:820px"><div class="bar"><i></i><i></i><i></i><span>aurumnet.xyz/hub/prices</span></div><img src="${SHOT}"></div>
+      <div class="foot">${brand()}<span>Free · no account</span></div>`,
+    render: () => clear(),
+  },
+
+  // POST 7 · photo · Robinhood Chain (real screenshot)
+  chain: {
+    setup: () => `
+      <div style="position:absolute;left:96px;top:120px;width:540px">
+        <div class="eyebrow"><i></i>Robinhood Chain</div>
+        <h1 style="font-size:76px;margin-top:24px">The chain, <span class="gold">every 15 seconds.</span></h1>
+        <p style="font-size:24px;line-height:1.45;margin-top:28px;color:#6b5d3f">Blocks, gas, throughput and USDG, read straight from the public RPC. Mainnet only.</p>
+      </div>
+      <div class="shot" style="left:700px;top:150px;width:820px"><div class="bar"><i></i><i></i><i></i><span>aurumnet.xyz/hub/chain</span></div><img src="${SHOT}"></div>
+      <div class="foot">${brand()}<span>Live data</span></div>`,
+    render: () => clear(),
+  },
+
+  // POST 8 · photo · gateway terminal
+  gateway: {
+    dark: true,
+    setup: () => `
+      <div style="position:absolute;left:110px;top:150px;width:560px">
+        <div class="eyebrow"><i></i>Aurum Gateway</div>
+        <h1 style="font-size:78px;margin-top:24px">One local endpoint. <span class="gold">A key per app.</span></h1>
+        <p style="font-size:24px;line-height:1.45;margin-top:28px;opacity:.7">A free, open-source AI router on your computer, with a budget for every tool you use.</p>
+      </div>
+      <div class="card mono" style="position:absolute;left:760px;top:150px;width:740px;padding:0;overflow:hidden;font-size:21px;line-height:1.75">
+        <div style="padding:14px 20px;border-bottom:1px solid rgba(212,175,55,.2);display:flex;gap:8px"><i style="width:12px;height:12px;border-radius:50%;background:rgba(251,248,241,.2)"></i><i style="width:12px;height:12px;border-radius:50%;background:rgba(251,248,241,.2)"></i><i style="width:12px;height:12px;border-radius:50%;background:rgba(251,248,241,.2)"></i></div>
+        <div style="padding:26px 30px">
+          <div><span style="color:#D4AF37">$</span> npm install -g aurum-gateway</div>
+          <div><span style="color:#D4AF37">$</span> aurum login</div>
+          <div><span style="color:#D4AF37">$</span> aurum start --detach</div>
+          <div style="opacity:.55">✓ gateway on localhost:8377</div>
+          <div><span style="color:#D4AF37">$</span> aurum keys add editor --budget 5</div>
+          <div style="opacity:.55">✓ key for "editor", $5 budget</div>
+          <div><span style="color:#D4AF37">$</span> aurum usage</div>
+          <div style="opacity:.55">editor &nbsp;&nbsp;&nbsp;$0.42 / $5.00</div>
+        </div>
+      </div>
+      <div class="foot">${brand(true)}<span>Open source · MIT</span></div>`,
+    render: (t) => { clear(); },
+  },
+
+  // POST 9 · photo · free to use
+  free: {
+    setup: () => `
+      <div style="position:absolute;left:0;right:0;top:150px;text-align:center">
+        <div class="eyebrow" style="justify-content:center"><i></i>Pricing</div>
+        <h1 style="font-size:220px;margin-top:20px;letter-spacing:-.06em">$0<span class="gold">.</span></h1>
+        <p style="font-size:34px;margin-top:6px;letter-spacing:-.01em">Aurum is free to use.</p>
+      </div>
+      <div style="position:absolute;left:0;right:0;top:640px;display:flex;justify-content:center;gap:14px">
+        ${['No subscription', 'Free models included', 'Bring your own OpenRouter', 'No card'].map((c) => `<span class="chip">${c}</span>`).join('')}
+      </div>
+      <div class="foot">${brand()}<span>aurumnet.xyz</span></div>`,
+    render: () => clear(),
+  },
+
+  // POST 10 · video · outro / call to action
+  outro: {
+    dur: 8,
+    setup: () => `
+      <div id="h" style="position:absolute;left:110px;top:250px;width:860px">
+        <div class="eyebrow"><i></i>The open AI agent network</div>
+        <h1 style="font-size:84px;margin-top:26px">Agents made<br>by people,<br><span class="gold">run by everyone.</span></h1>
+      </div>
+      <div id="cta" style="position:absolute;left:110px;top:670px;display:flex;gap:14px;align-items:center">
+        <span style="background:#2A2418;color:#FBF8F1;border-radius:10px;padding:16px 22px;font-family:GeistMono;font-size:20px;letter-spacing:.08em;text-transform:uppercase">Launch an agent</span>
+        <span class="mono" style="font-size:24px;letter-spacing:.06em">aurumnet.xyz</span>
+      </div>`,
+    render: (t) => {
+      clear();
+      drawGlobe({ cx: 1210, cy: 450, R: 270, turn: t * 0.32, pulses: 24, t: t / 3 });
+      const h = document.getElementById('h');
+      h.style.opacity = ease((t - 0.3) / 1); h.style.transform = `translateY(${(1 - easeOut((t - 0.3) / 1)) * 24}px)`;
+      document.getElementById('cta').style.opacity = ease((t - 1.6) / 0.8);
+    },
+  },
+};
+
+const sc = SCENES[S];
+if (sc.dark) document.body.classList.add('dark');
+ui.innerHTML = sc.setup();
+window.SCENE = { dur: sc.dur || 0 };
+window.render = (t) => sc.render(t);
+window.render(0);
+</script>
+</body>
+</html>

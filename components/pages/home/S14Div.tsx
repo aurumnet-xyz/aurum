@@ -1,0 +1,10 @@
+import { Odometer } from '@/components/ui/odometer';
+
+/* ============================================================
+ * SectionS14Div
+ * ============================================================ */
+export default function SectionS14Div() {
+  return (
+    <><div data-site-chrome="true" className="fixed right-8 bottom-8 z-4 lg:right-16 lg:bottom-16" style={{"opacity":"1"} as React.CSSProperties}><button type="button" className="inline-flex w-fit min-w-0 shrink-0 cursor-pointer items-end whitespace-nowrap text-caption-10 font-mono uppercase [--odometer-progress:0] motion-safe:hover:[--odometer-progress:1] disabled:pointer-events-none disabled:opacity-50 disabled:grayscale *:data-label:rounded-4 *:data-label:inline-flex *:data-label:items-center *:data-label:justify-center *:data-icon:rounded-4 *:data-icon:inline-flex *:data-icon:items-center *:data-icon:justify-center *:data-connector:transition-colors *:data-icon:transition-colors *:data-label:transition-colors *:data-connector:w-48 *:data-icon:size-48 *:data-label:h-22 *:data-label:px-8 *:data-icon:bg-ghost-grey *:data-label:bg-ghost-grey *:data-connector:text-ghost-grey *:data-icon:text-black *:data-label:text-black [&:hover_[data-connector]]:text-white [&:hover_[data-icon]]:bg-white [&:hover_[data-label]]:bg-white flex-col" aria-haspopup="dialog" aria-expanded="false"><span data-label="true"><Odometer text="Learn more" glyphs="LSOK1L|e5E9De|a06SPa|rKDAPr|nC8JZn| |mHO6Gm|oBJI1o|rMQLCr|eS8S9e" /></span><span data-connector="true" className="flex justify-center"><div aria-hidden="true" className="flex -my-px h-6 flex-row" style={{"width":"28px"} as React.CSSProperties}><div className="shrink-0 bg-current h-full w-4" style={{"clipPath":"path(\"M0 0H4V6H0V5C1.1046 5 2 4.1046 2 3C2 1.8954 1.1046 1 0 1Z\")"} as React.CSSProperties} /><div className="grow bg-current -mx-px h-full" /><div className="shrink-0 bg-current h-full w-4" style={{"clipPath":"path(\"M0 0H4V1C2.8954 1 2 1.8954 2 3C2 4.1046 2.8954 5 4 5V6H0Z\")"} as React.CSSProperties} /></div></span><span data-icon="true">+</span></button></div></>
+  );
+}
