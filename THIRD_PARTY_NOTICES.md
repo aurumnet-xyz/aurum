@@ -25,3 +25,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Fonts
+
+`public/fonts/Geist-Variable.woff2` and `public/fonts/GeistMono-Variable.woff2` are Geist and Geist Mono by Vercel (https://github.com/vercel/geist-font), licensed under the SIL Open Font License 1.1 (https://openfontlicense.org), not under this project's MIT license.
