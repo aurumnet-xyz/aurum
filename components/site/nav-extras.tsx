@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BRAND } from '@/lib/brand';
 
 // CA and X in the navbar. Both are set from /admin and read from /api/site, so they change without a redeploy.
@@ -88,18 +89,89 @@ function GitHubIcon({ className }: { className?: string }) {
   );
 }
 
+// Two repositories, one icon: a small menu so the navbar does not show two GitHub logos.
+// It is rendered in a portal because the navbar boxes clip their overflow.
+const REPOS = [
+  { href: BRAND.githubRepo, label: 'Aurum', note: 'site and hub' },
+  { href: BRAND.gatewayRepo, label: 'Aurum Gateway', note: 'local AI router' },
+];
+
+const MENU_W = 220;
+
 export function NavGitHub({ className = '', size = 'sm' }: { className?: string; size?: 'sm' | 'lg' }) {
+  const btn = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const close = useCallback(() => setPos(null), []);
+  const toggle = () => {
+    if (pos) return close();
+    const r = btn.current!.getBoundingClientRect();
+    // line the menu up with the icon's right edge, but keep all of it on screen
+    const left = Math.min(Math.max(8, r.right - MENU_W), window.innerWidth - MENU_W - 8);
+    setPos({ top: r.bottom + 6, left });
+  };
+  useEffect(() => {
+    if (!pos) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!menu.current?.contains(t) && !btn.current?.contains(t)) close();
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); btn.current?.focus(); } };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, { passive: true });
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close);
+      window.removeEventListener('resize', close);
+    };
+  }, [pos, close]);
   return (
-    <a
-      href={BRAND.githubRepo}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Aurum source code on GitHub"
-      title="Source code on GitHub"
-      className={`rounded-2 grid ${size === 'lg' ? 'size-40' : 'size-30'} place-items-center text-white/70 transition-colors hover:bg-white/8 hover:text-white ${className}`}
-    >
-      <GitHubIcon className={size === 'lg' ? 'size-16' : 'size-14'} />
-    </a>
+    <>
+      <button
+        ref={btn}
+        type="button"
+        onClick={toggle}
+        aria-haspopup="menu"
+        aria-expanded={!!pos}
+        aria-label="Source code on GitHub"
+        title="Source code on GitHub"
+        className={`rounded-2 grid ${size === 'lg' ? 'size-40' : 'size-30'} cursor-pointer place-items-center transition-colors hover:bg-white/8 hover:text-white ${pos ? 'bg-white/8 text-white' : 'text-white/70'} ${className}`}
+      >
+        <GitHubIcon className={size === 'lg' ? 'size-16' : 'size-14'} />
+      </button>
+      {pos && createPortal(
+        <div
+          ref={menu}
+          role="menu"
+          aria-label="Source code on GitHub"
+          style={{ position: 'fixed', top: pos.top, left: pos.left, zIndex: 1000, width: MENU_W }}
+          className="rounded-4 flex flex-col gap-2 bg-black p-4 font-mono text-caption-10 uppercase ring-1 ring-white/10"
+        >
+          {REPOS.map((r) => (
+            <a
+              key={r.href}
+              role="menuitem"
+              href={r.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={close}
+              style={{ paddingInline: 12 }}
+              className="rounded-2 flex items-center gap-10 py-8 text-white/70 transition-colors hover:bg-white/8 hover:text-white"
+            >
+              <GitHubIcon className="size-14 shrink-0" />
+              <span className="flex flex-col gap-2">
+                <span className="text-white">{r.label}</span>
+                <span className="normal-case text-white/50">{r.note}</span>
+              </span>
+            </a>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
 
