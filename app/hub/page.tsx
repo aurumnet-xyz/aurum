@@ -28,6 +28,9 @@ export default function HubHome() {
           </a>
         ))}
       </div>
+      <p className="hub-faint" style={{ marginTop: 18 }}>
+        Open source under the MIT license: <a className="hub-link" href={BRAND.githubRepo} target="_blank" rel="noopener noreferrer">Aurum on GitHub</a> · <a className="hub-link" href={BRAND.gatewayRepo} target="_blank" rel="noopener noreferrer">Aurum Gateway on GitHub</a> (<a className="hub-link" href={BRAND.gatewayNpm} target="_blank" rel="noopener noreferrer">npm</a>).
+      </p>
     </>
   );
 }
