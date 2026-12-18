@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { AurumMark as Logo } from '@/components/brand/logo';
 import { Odometer } from '@/components/ui/odometer';
-import { NavCa, NavX } from '@/components/site/nav-extras';
+import { NavCa, NavGitHub, NavX } from '@/components/site/nav-extras';
 
 /* ============================================================
  * Header — floating checkerboard nav with marquee promo strip.
@@ -128,6 +128,7 @@ export default function Header() {
               <li className="ml-8 flex shrink-0 items-center gap-6 border-l border-white/10 pl-10">
                 <NavCa size="lg" />
                 <NavX size="lg" />
+                <NavGitHub size="lg" />
               </li>
             </ul>
             <Marquee big />
@@ -180,6 +181,7 @@ export default function Header() {
                     <div className="mt-4 flex items-center gap-4 border-t border-white/10 pt-6 pb-2">
                       <NavCa />
                       <NavX />
+                      <NavGitHub />
                     </div>
                   </motion.div>
                 )}

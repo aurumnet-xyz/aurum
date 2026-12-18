@@ -7,6 +7,8 @@ export const BRAND = {
   // the local AI gateway: its npm package and its page on npm
   gatewayPackage: 'aurum-gateway',
   gatewayRepo: 'https://www.npmjs.com/package/aurum-gateway',
+  // the public source code
+  githubRepo: "https://github.com/aurumnet-xyz/aurum",
   tokenAddress: (process.env.NEXT_PUBLIC_TOKEN_ADDRESS || '') as string,
 };
 
