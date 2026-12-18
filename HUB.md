@@ -1,6 +1,6 @@
 # Hub
 
-Pages under `/hub` that bring the Sporelink features to this site as Aurum. The local gateway is published separately as `aurum-gateway` (source in `../aurum-gateway`).
+Pages under `/hub`. The local AI gateway is a separate project: source at https://github.com/aurumnet-xyz/aurum-gateway, package `aurum-gateway` on npm.
 Rename everything at once in `lib/brand.ts`.
 
 | Page | What it does | Needs |
@@ -13,6 +13,7 @@ Rename everything at once in `lib/brand.ts`.
 | `/hub/prices` | Every OpenRouter model with prices, search and sort | nothing (server, cached 1 hour) |
 | `/hub/chain` | Robinhood Chain blocks, gas, TPS, USDG supply and transfers | nothing (server, cached a few minutes) |
 | `/hub/wallet` | ETH and USDG (and your token) of a browser wallet | a browser wallet |
+| `/hub/quantum` | Quantum exposure scan for any address, across five EVM chains | nothing (server reads public RPCs) |
 | `/hub/gateway` | How to install and use the open-source AI gateway locally | — |
 
 ## How AI works
@@ -45,4 +46,3 @@ Optional: `NEXT_PUBLIC_TOKEN_ADDRESS` shows your own ERC-20 on Robinhood Chain.
 - `components/hub/*`, `app/hub/*`: UI, styles in `app/hub/hub.css` (scoped under `.hub`)
 
 Code adapted from the MIT-licensed Sporelink repositories; see `THIRD_PARTY_NOTICES.md`.
-The original repositories are checked out in `../sporelink-repos` for reference.
