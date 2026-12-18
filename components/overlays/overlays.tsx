@@ -32,7 +32,7 @@ function Readme({ onClose }: { onClose: () => void }) {
     const root = ref.current!;
     const buttons = [...root.querySelectorAll<HTMLButtonElement>('nav[aria-label="Sections"] button')];
     const scroller = root.querySelector<HTMLElement>('.overflow-y-auto');
-    const ids = ['what-this-is', 'how-it-works', 'what-it-is-not'];
+    const ids = ['what-this-is', 'how-it-works', 'what-it-is-not', 'source-code'];
     const fns = buttons.map((b, i) => {
       const fn = () => { const t = root.querySelector<HTMLElement>('#' + ids[i]); if (t && scroller) scroller.scrollTo({ top: t.offsetTop - scroller.offsetTop, behavior: 'smooth' }); };
       b.addEventListener('click', fn);
